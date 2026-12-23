@@ -1,11 +1,11 @@
-const pprops = require('p-props');
+import pprops from 'p-props';
 
-module.exports = async(collection, schema, method, options) => {
+export default async function objoin(collection, schema, method, options) {
   const key = schema.key;
   const property = schema.set;
   const get = schema.get;
 
-  /// make sure collection is an array:
+  // make sure collection is an array:
   if (!Array.isArray(collection)) {
     collection = [collection];
   }
@@ -16,7 +16,7 @@ module.exports = async(collection, schema, method, options) => {
     const entry = item[key];
     if (Array.isArray(entry)) {
       entry.forEach((curKey) => {
-        if (!accumulator[curKey]) {
+        if (!Object.hasOwn(accumulator, curKey)) {
           if (schema.fallback) {
             accumulator[curKey] = schema.fallback;
           } else {
@@ -25,7 +25,7 @@ module.exports = async(collection, schema, method, options) => {
         }
       });
     } else {
-      if (!accumulator[entry]) {
+      if (!Object.hasOwn(accumulator, entry)) {
         if (schema.fallback) {
           accumulator[entry] = schema.fallback;
         } else {
@@ -34,13 +34,12 @@ module.exports = async(collection, schema, method, options) => {
       }
     }
     return accumulator;
-  }, {});
+  }, Object.create(null));
 
   // get unique list of items needed by the collection:
   const uniqueItemDict = await pprops(promiseObj, async (val, loopKey) => {
-    let newVal = null;
     try {
-      newVal = await method(loopKey);
+      return await method(loopKey);
     } catch (e) {
       if (val === null) {
         throw e;
@@ -48,8 +47,6 @@ module.exports = async(collection, schema, method, options) => {
 
       return val;
     }
-
-    return newVal;
   }, options);
 
   // now set the requested property field using the fetched items:
@@ -66,4 +63,4 @@ module.exports = async(collection, schema, method, options) => {
     }
   });
   return collection;
-};
+}
