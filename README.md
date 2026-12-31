@@ -8,7 +8,7 @@ Asynchronously join records by key, fetching each distinct ID once per call.
 npm install objoin
 ```
 
-Supports Node.js LTS lines 22.x (22.18+), 24.x, and 26.x. CommonJS and ES modules are supported:
+Requires Node.js 26 LTS. CommonJS and ES modules are supported:
 
 ```javascript
 const objoin = require('objoin');
@@ -93,7 +93,7 @@ relationship.
 After merging, bump the package version and lockfile, then push a matching bare
 semver tag (for example, `2.0.0`). The breaking Node support and package export
 changes in this migration should ship in a new major version, not the already
-published `1.2.1`. The workflow uses the latest Node LTS and npm 11.15.0, verifies
+published `1.2.1`. The workflow uses Node 26 LTS and npm 11.15.0, verifies
 the tag commit and package version, runs lint, coverage, built-package tests and
 the dependency audit, then stages the package. It normalizes repository metadata
 for npm provenance without changing the package version.
