@@ -1,11 +1,9 @@
-const pprops = require('p-props');
-
-module.exports = async(collection, schema, method, options) => {
+export default async function objoin(collection, schema, method, { concurrency = Infinity } = {}) {
   const key = schema.key;
   const property = schema.set;
   const get = schema.get;
 
-  /// make sure collection is an array:
+  // make sure collection is an array:
   if (!Array.isArray(collection)) {
     collection = [collection];
   }
@@ -16,7 +14,7 @@ module.exports = async(collection, schema, method, options) => {
     const entry = item[key];
     if (Array.isArray(entry)) {
       entry.forEach((curKey) => {
-        if (!accumulator[curKey]) {
+        if (!Object.hasOwn(accumulator, curKey)) {
           if (schema.fallback) {
             accumulator[curKey] = schema.fallback;
           } else {
@@ -25,7 +23,7 @@ module.exports = async(collection, schema, method, options) => {
         }
       });
     } else {
-      if (!accumulator[entry]) {
+      if (!Object.hasOwn(accumulator, entry)) {
         if (schema.fallback) {
           accumulator[entry] = schema.fallback;
         } else {
@@ -34,23 +32,40 @@ module.exports = async(collection, schema, method, options) => {
       }
     }
     return accumulator;
-  }, {});
+  }, Object.create(null));
 
   // get unique list of items needed by the collection:
-  const uniqueItemDict = await pprops(promiseObj, async (val, loopKey) => {
-    let newVal = null;
-    try {
-      newVal = await method(loopKey);
-    } catch (e) {
-      if (val === null) {
-        throw e;
+  if (!((Number.isSafeInteger(concurrency) || concurrency === Infinity) && concurrency >= 1)) {
+    throw new TypeError('concurrency must be a positive safe integer or Infinity');
+  }
+  const keys = Object.keys(promiseObj);
+  const uniqueItemDict = Object.create(null);
+  let nextIndex = 0;
+  let stopped = false;
+  const worker = async () => {
+    while (!stopped && nextIndex < keys.length) {
+      const id = keys[nextIndex++];
+      const fallback = await promiseObj[id];
+      if (stopped) {
+        return;
       }
-
-      return val;
+      try {
+        uniqueItemDict[id] = await method(id);
+      } catch (error) {
+        if (fallback === null) {
+          stopped = true;
+          throw error;
+        }
+        uniqueItemDict[id] = fallback;
+      }
     }
-
-    return newVal;
-  }, options);
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(concurrency, keys.length) }, worker));
+  } finally {
+    // Already-running lookups may finish; do not start more after rejection.
+    stopped = true;
+  }
 
   // now set the requested property field using the fetched items:
   collection.forEach((item) => {
@@ -66,4 +81,4 @@ module.exports = async(collection, schema, method, options) => {
     }
   });
   return collection;
-};
+}
