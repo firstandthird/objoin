@@ -16,9 +16,6 @@
     "test:package": "npm run build && node --test test/package.test.cjs",
     "prepack": "npm run build"
   },
-  "dependencies": {
-    "p-props": "^6.1.0"
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@vitest/coverage-v8": "^5.1.2",
@@ -39,8 +36,7 @@
   },
   "files": [
     "dist",
-    "index.js",
-    "THIRD_PARTY_NOTICES.md"
+    "index.js"
   ],
   "engines": {
     "node": "^26.0.0"

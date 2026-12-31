@@ -1,6 +1,4 @@
-import pprops from 'p-props';
-
-export default async function objoin(collection, schema, method, options) {
+export default async function objoin(collection, schema, method, { concurrency = Infinity } = {}) {
   const key = schema.key;
   const property = schema.set;
   const get = schema.get;
@@ -37,17 +35,37 @@ export default async function objoin(collection, schema, method, options) {
   }, Object.create(null));
 
   // get unique list of items needed by the collection:
-  const uniqueItemDict = await pprops(promiseObj, async (val, loopKey) => {
-    try {
-      return await method(loopKey);
-    } catch (e) {
-      if (val === null) {
-        throw e;
+  if (!((Number.isSafeInteger(concurrency) || concurrency === Infinity) && concurrency >= 1)) {
+    throw new TypeError('concurrency must be a positive safe integer or Infinity');
+  }
+  const keys = Object.keys(promiseObj);
+  const uniqueItemDict = Object.create(null);
+  let nextIndex = 0;
+  let stopped = false;
+  const worker = async () => {
+    while (!stopped && nextIndex < keys.length) {
+      const id = keys[nextIndex++];
+      const fallback = await promiseObj[id];
+      if (stopped) {
+        return;
       }
-
-      return val;
+      try {
+        uniqueItemDict[id] = await method(id);
+      } catch (error) {
+        if (fallback === null) {
+          stopped = true;
+          throw error;
+        }
+        uniqueItemDict[id] = fallback;
+      }
     }
-  }, options);
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(concurrency, keys.length) }, worker));
+  } finally {
+    // Already-running lookups may finish; do not start more after rejection.
+    stopped = true;
+  }
 
   // now set the requested property field using the fetched items:
   collection.forEach((item) => {

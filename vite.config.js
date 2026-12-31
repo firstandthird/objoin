@@ -8,7 +8,6 @@ export default defineConfig({
       formats: ['es', 'cjs'],
       fileName: format => format === 'es' ? 'objoin.js' : 'objoin.cjs'
     },
-    // Bundle the ESM-only promise helpers so require('objoin') stays synchronous.
     minify: false,
     sourcemap: true
   },

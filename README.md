@@ -8,7 +8,7 @@ Asynchronously join records by key, fetching each distinct ID once per call.
 npm install objoin
 ```
 
-Requires Node.js 26 LTS. CommonJS and ES modules are supported:
+Requires Node.js 26 LTS and has no runtime dependencies. CommonJS and ES modules are supported:
 
 ```javascript
 const objoin = require('objoin');
@@ -54,9 +54,10 @@ Records are updated only after all lookups succeed (or use their fallback).
   the previous behavior and do not suppress errors.
 - `method(id)`: synchronous or asynchronous lookup. IDs are passed as strings;
   numeric IDs and their string equivalents share a lookup.
-- `options`: forwarded to
-  [p-map](https://github.com/sindresorhus/p-map/tree/v6.0.0#api),
-  including `concurrency` (default `Infinity`) and `stopOnError`.
+- `options.concurrency`: maximum active lookups; a positive safe integer or
+  `Infinity` (the default). Lookup errors reject immediately and stop queued work;
+  already-running lookups may finish. Other former p-map options, including
+  `stopOnError` and `signal`, are no longer supported.
 
 Array IDs produce arrays in the original order, including repeated IDs.
 
@@ -76,9 +77,9 @@ npm audit
 both built entry points, including deduplication and prototype-like IDs.
 
 `npm run build` uses Vite library mode to generate ESM and CommonJS bundles in
-`dist/`, with source maps. The promise helpers are bundled so CommonJS consumers
-do not need to synchronously load an ESM-only dependency. `npm pack` and
-`npm publish` build automatically; generated output is not committed.
+`dist/`, with source maps. Native async workers handle lookups without runtime
+dependencies. `npm pack` and `npm publish` build automatically; generated output
+is not committed.
 
 ### Releases
 
@@ -109,8 +110,9 @@ blindly: staged and published versions reserve their version number.
 
 ### Compatibility notes
 
-This tooling update drops the historical Node 8/9 support and updates p-props
-from 1.x to 6.x. The package root still supports `require('objoin')` and now
+This tooling update drops the historical Node 8/9 support and replaces p-props
+and p-map with native async workers supporting only concurrency and fail-fast
+errors. The package root still supports `require('objoin')` and now
 supports ESM import. Internal deep imports are not part of the export map.
 The README's old callback example was obsolete; the API is promise-based.
 
